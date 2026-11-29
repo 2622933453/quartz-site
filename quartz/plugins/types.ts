@@ -88,12 +88,14 @@ export interface VirtualPage {
   data: Partial<QuartzPluginData> & Record<string, unknown>
 }
 
+type GeneratedPages = VirtualPage[] | Promise<VirtualPage[]>
+
 export type PageGenerator = (args: {
   content: ProcessedContent[]
   cfg: GlobalConfiguration
   ctx: BuildCtx
   [key: string]: unknown
-}) => VirtualPage[]
+}) => GeneratedPages
 
 /** A function that mutates a HAST tree at render time, when allFiles is available. */
 export type TreeTransform = (
@@ -131,7 +133,7 @@ export interface PageTypePluginEntry {
   priority?: number
   fileExtensions?: string[]
   match: (...args: never[]) => boolean
-  generate?: (...args: never[]) => VirtualPage[]
+  generate?: (...args: never[]) => GeneratedPages
   layout: string
   /** Optional page frame name (e.g. "default", "full-width", "minimal"). Defaults to "default". */
   frame?: string
