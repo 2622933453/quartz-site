@@ -3,7 +3,7 @@ await Promise.all([
   import("./static/scripts/script-1-1602937e.js"),
   import("./static/scripts/script-2-5b00c083.js"),
   import("./static/scripts/script-3-a43b50a6.js"),
-  import("./static/scripts/script-4-0f6df9cc.js"),
+  import("./static/scripts/script-4-42a01e74.js"),
   import("./static/scripts/script-5-55609f05.js"),
   import("./static/scripts/script-6-571db6a9.js"),
   import("./static/scripts/script-7-40b53c67.js"),
