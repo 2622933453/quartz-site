@@ -83,7 +83,7 @@ entries=[]
 for p in sorted(root.rglob('*.md')):
  rel=p.relative_to(root).as_posix()
  group=rel.split('/')[0]
- if p.is_symlink() or 'templates' in p.parts or group not in ['Diary','关于爱','关于我','关于世界','翻译'] or p.stem in ['index','我的档案'] or any(a.startswith('.') or a=='private' for a in p.parts):continue
+ if p.is_symlink() or 'templates' in p.relative_to(root).parts or group not in ['Diary','关于爱','关于我','关于世界','翻译'] or p.stem in ['index','我的档案'] or any(a.startswith('.') or a=='private' for a in p.relative_to(root).parts):continue
  meta=''
  src=p.read_text().replace(chr(0),'')
  if re.match(r'^---\s*\n',src):
