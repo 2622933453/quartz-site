@@ -1,0 +1,6 @@
+markdown-it-py>=3,<5
+mdit-py-plugins>=0.4,<1
+bleach>=6,<7
+beautifulsoup4>=4.12,<5
+Pillow>=10
+PyYAML>=6,<7

@@ -1,0 +1,7 @@
+content
+dist/
+api.mjs
+.deps/
+node_modules/
+.wrangler/
+.dev.vars*
