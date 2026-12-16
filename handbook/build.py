@@ -7,6 +7,7 @@ from html import escape as esc
 from bs4 import BeautifulSoup as Soup
 from PIL import Image,ImageOps
 import json,bleach,re,shutil,hashlib,collections,os
+import yaml
 os.chdir(Path(__file__).resolve().parent)
 root=Path('content') if Path('content').is_dir() else Path('../content')
 out=Path("dist")
@@ -19,7 +20,7 @@ pics={}
 def picture(name):
  if name in pics:return pics[name]
  path=root/'photos'/name
- if path.parent!=root/'photos' or path.is_symlink() or not path.is_file():
+ if name.startswith('.') or path.parent!=root/'photos' or path.parent.is_symlink() or path.is_symlink() or not path.is_file():
   raise ValueError('缺少图片 '+name)
  key=hashlib.sha256(path.read_bytes()).hexdigest()
  dest=out/'img'/(key[:16]+'.webp')
@@ -79,16 +80,37 @@ def post_date(path,rel,group,src,meta):
   updated=max(updated,day_at(history[0]))
  return created,max(created,updated,field('updated|modified|lastmod'))
 
+def published_source(path,profile=False):
+ if path.is_symlink() or path.parent.is_symlink():return None
+ src=path.read_text(encoding='utf-8-sig').replace(chr(0),'')
+ if not re.match(r'^---[ \t]*\n',src):return '',src
+ parts=re.split(r'(?m)^---[ \t]*$',src,maxsplit=2)
+ if len(parts)!=3:raise ValueError('Unclosed front matter')
+ _,meta,src=parts
+ try:
+  fields=yaml.safe_load(meta) or {}
+ except yaml.YAMLError:
+  raise ValueError('Invalid front matter') from None
+ if not isinstance(fields,dict):raise ValueError('Expected a mapping')
+ for key,val in fields.items():
+  key=str(key).strip().casefold()
+  if key in ('draft','private','unlisted','publish','published'):
+   flag=str(val).strip().casefold()
+   if key in ('publish','published'):
+    if flag in ('false','no','0','off'):return None
+   elif not (profile and key=='unlisted') and flag not in ('false','no','0','off'):return None
+ return meta,src.lstrip('\n')
+
 entries=[]
 for p in sorted(root.rglob('*.md')):
  rel=p.relative_to(root).as_posix()
  group=rel.split('/')[0]
- if p.is_symlink() or 'templates' in p.relative_to(root).parts or group not in ['Diary','关于爱','关于我','关于世界','翻译'] or p.stem in ['index','我的档案'] or any(a.startswith('.') or a=='private' for a in p.relative_to(root).parts):continue
- meta=''
- src=p.read_text().replace(chr(0),'')
- if re.match(r'^---\s*\n',src):
-  meta,src=src[3:].split('\n---',1)
-  if re.search(r"(?im)^\s*(?:(?:draft|private|unlisted):\s*['\"]?(?:true|yes|1)|publish:\s*['\"]?(?:false|no|0))",meta):continue
+ if group not in ['Diary','关于爱','关于我','关于世界','翻译']:continue
+ if any(a.startswith('.') or a.casefold() in {'templates','private','draft','drafts','关于本站','电台','首页','index','我的档案'} for a in Path(rel).with_suffix('').parts):continue
+ if group=='Diary' and not re.fullmatch(r'Diary/(\d{4}-\d{2})/\1-\d{2}\.md',rel):continue
+ data=published_source(p)
+ if data is None:continue
+ meta,src=data
  title=p.stem
  kind='日记' if group=='Diary' else '翻译' if group=='翻译' else '随笔'
  if kind=='日记' and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',title):continue
@@ -160,7 +182,9 @@ write('diary.html','日记','diary',h)
 for i,g in enumerate(groups):
  h=heading('随笔','杂学考究、作品随想和一些自己的思考')+'<div class="tagbar">'+''.join('<a class="'+('on' if i==j else '')+'" href="notes'+(str(j) if j else '')+'.html">'+v+'</a>' for j,v in enumerate(groups))+'</div>'
  write('notes'+(str(i) if i else '')+'.html',g,'notes',h+rows([x for x in notes[::-1] if not i or x['group']==g]))
-profile=Soup((root/'关于我/我的档案.md').read_text(),'html.parser')
+profile_path=root/'关于我/我的档案.md'
+profile_source=published_source(profile_path,profile=True) if profile_path.is_file() else None
+profile=Soup(profile_source[1] if profile_source else '','html.parser')
 intro=''.join('<p>'+esc(p.get_text())+'</p>' for p in profile.select('.profile-dex__self-intro p'))
 write('about.html','关于我','about',heading('关于我')+f'<div class="pro"><img class="avatar" src="{picture("profile-avatar.png")}" alt="霜精"><div><b>Ghiaccio</b><br><span class="muted">ENFP　/　05 后　/　二次元</span></div></div><div class="read">{intro}</div>')
 write('works.html','翻译','works',heading('翻译')+'<h2>六百六十円的实情</h2><p class="muted">译稿 · 连载中</p>'+rows(trans))
