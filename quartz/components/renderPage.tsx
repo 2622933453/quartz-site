@@ -348,6 +348,23 @@ export function renderPage(
       <Head {...componentData} />
       <body data-slug={slug} data-basepath={basePath}>
         {frame.css && <style dangerouslySetInnerHTML={{ __html: frame.css }} />}
+        <div
+          role="note"
+          aria-label="迁站公告"
+          style={{
+            background: "#8a1814",
+            color: "#fbf1c7",
+            padding: "0.65rem 1rem",
+            textAlign: "center",
+            fontSize: "0.95rem",
+            lineHeight: 1.7,
+          }}
+        >
+          <span style={{ display: "inline-block" }}>
+            本站将于 <time dateTime="2026-12-25T00:00:00+08:00" style={{ fontWeight: 700 }}>2026 年 12 月 24 日晚 12 点</time> 关闭。
+          </span>{" "}
+          <span style={{ display: "inline-block" }}>请移步至新网站，新域名请通过原渠道获取。</span>
+        </div>
         <div id="quartz-root" class="page" data-frame={frame.name}>
           <Body {...componentData}>
             {[
